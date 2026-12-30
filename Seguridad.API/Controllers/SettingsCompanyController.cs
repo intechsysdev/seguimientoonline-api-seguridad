@@ -9,15 +9,14 @@ using System.Security.Claims;
 
 namespace Seguridad.API.Controllers
 {
-    /// <summary>
-    /// Parámetros por compañía que la app móvil baja de
-    /// ApplicationConfig/GetSettingsCompany, para consultarlos y cambiarlos desde
-    /// Seguimiento Online. Solo para roles con el módulo "Administración": el
-    /// portal ya esconde la página, pero la regla tiene que estar aquí también.
-    /// hoal
-    /// Crea su propio <see cref="SettingsCompanyAdmin"/> en vez de recibirlo
-    /// inyectado para no tener que registrarlo en Program.cs. h
-    /// </summary>
+    /// <summary>Parámetros que la app EVA descarga para cada compañía. Solo para roles con el módulo Administración.</summary>
+    // Parámetros por compañía que la app móvil baja de
+    // ApplicationConfig/GetSettingsCompany, para consultarlos y cambiarlos desde
+    // Seguimiento Online. Solo para roles con el módulo "Administración": el
+    // portal ya esconde la página, pero la regla tiene que estar aquí también.
+    // hoal
+    // Crea su propio SettingsCompanyAdmin en vez de recibirlo
+    // inyectado para no tener que registrarlo en Program.cs. h
     [Authorize]
     [Route("api/v1/[controller]")]
     [ApiController]
@@ -42,18 +41,46 @@ namespace Seguridad.API.Controllers
             _logger = logger;
         }
 
+        /// <summary>Consultar los parámetros de una compañía</summary>
+        /// <remarks>
+        /// Devuelve en `Variables` los parámetros de la compañía y en `Servidores` la dirección de producción y
+        /// la de pruebas.
+        ///
+        /// El valor de los parámetros privados no se devuelve: solo se sabe si lo tienen (`TieneValor`).
+        /// </remarks>
         [HttpGet]
         [Route("GetByCompany/{company}")]
         public Task<ActionResult<SettingsCompaniaDto>> GetByCompany(string company) =>
             Ejecutar<SettingsCompaniaDto>(async () => Ok(await _admin.Listar(company)));
 
+        /// <summary>Listar los nombres de parámetro disponibles</summary>
+        /// <remarks>
+        /// Devuelve el catálogo, que es común a todas las compañías. Los que tienen `Activa` en `false` no
+        /// llegan a la app.
+        /// </remarks>
         [HttpGet]
         [Route("GetCatalog")]
         public Task<ActionResult<List<SettingCatalogoDto>>> GetCatalog() =>
             Ejecutar<List<SettingCatalogoDto>>(async () => Ok(await _admin.Catalogo()));
 
+        /// <summary>Crear o cambiar un parámetro</summary>
+        /// <remarks>
+        /// Con `IdConfig` cambia el valor de un parámetro que la compañía ya tiene. Sin `IdConfig` lo crea con
+        /// el nombre de `ConfigName`, y si ese nombre no está en el catálogo, lo agrega.
+        ///
+        /// - El nombre solo lleva mayúsculas, números y guion bajo, hasta 50 caracteres.
+        /// - El valor admite hasta 150 caracteres.
+        /// - Un parámetro privado no se puede dejar vacío.
+        ///
+        /// El cambio queda en la auditoría, sin el valor.
+        /// </remarks>
         [HttpPut]
         [Route("Save")]
+        [ProducesResponseType(typeof(SettingAdminDto), 200)]
+        [ProducesResponseType(typeof(string), 400)]
+        [ProducesResponseType(typeof(string), 403)]
+        [ProducesResponseType(typeof(string), 404)]
+        [ProducesResponseType(typeof(string), 409)]
         public Task<ActionResult<SettingAdminDto>> Save(GuardarSettingDto item) =>
             Ejecutar<SettingAdminDto>(async () =>
             {
@@ -62,8 +89,16 @@ namespace Seguridad.API.Controllers
                 return Ok(variable);
             });
 
+        /// <summary>Quitar un parámetro a una compañía</summary>
+        /// <remarks>
+        /// Borra el valor de esa compañía. El nombre sigue en el catálogo para las demás. Queda en la
+        /// auditoría.
+        /// </remarks>
         [HttpDelete]
         [Route("Delete/{company}/{idConfig:int}")]
+        [ProducesResponseType(typeof(bool), 200)]
+        [ProducesResponseType(typeof(string), 403)]
+        [ProducesResponseType(typeof(string), 404)]
         public Task<ActionResult<bool>> Delete(string company, int idConfig) =>
             Ejecutar<bool>(async () =>
             {

@@ -16,6 +16,7 @@ namespace Seguridad.Models
     {
         public string? ModuleId { get; set; }
         public string? RoleName { get; set; }
+        /// <summary>1 da el acceso, 0 lo quita.</summary>
         public string? Type { get; set; }
     }
 }

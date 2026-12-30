@@ -15,6 +15,7 @@ using System.Threading.Tasks;
 
 namespace Seguridad.API.Controllers
 {
+    /// <summary>Inicio de sesión, registro, claves y roles de los usuarios del portal.</summary>
     [Route("api/[controller]")]
     [ApiController]
     public class AuthController : ControllerBase
@@ -33,7 +34,20 @@ namespace Seguridad.API.Controllers
             _userQueries = userQueries;
         }
 
+        /// <summary>Registrar un usuario</summary>
+        /// <remarks>
+        /// Crea la cuenta y, con ella, los datos de la persona, sus compañías y sus perfiles.
+        ///
+        /// - `Tenant`: identificadores de las compañías a las que tendrá acceso.
+        /// - `Profiles`: números de los perfiles. Envíe `[]` si no lleva.
+        /// - `Rol`: debe existir antes de registrar al usuario.
+        ///
+        /// La clave debe tener al menos 5 caracteres y coincidir con `ConfirmPassword`. Si no se pudo crear,
+        /// responde 400 y explica el motivo en `Errors`.
+        /// </remarks>
         [HttpPost("Register")]
+        [ProducesResponseType(typeof(UserManagerResponse), 200)]
+        [ProducesResponseType(typeof(UserManagerResponse), 400)]
         public async Task<IActionResult> RegisterAsync([FromBody] RegisterViewModelDto model)
         {
             if (ModelState.IsValid)
@@ -96,7 +110,19 @@ namespace Seguridad.API.Controllers
 
         }
 
+        /// <summary>Iniciar sesión</summary>
+        /// <remarks>
+        /// Valida el correo y la clave y devuelve el token con el que se llaman los demás endpoints.
+        ///
+        /// - **`Message` trae el token.** Envíelo en cada llamada como `Authorization: Bearer TOKEN`.
+        /// - `ExpireDate` dice cuándo vence: 30 días después de iniciar sesión.
+        /// - `Role`, `Permissions` y `Modules` dicen qué puede ver y hacer el usuario.
+        ///
+        /// Si el correo o la clave están mal, responde 400 con `IsSuccess` en `false` y el motivo en `Message`.
+        /// </remarks>
         [HttpPost("Login")]
+        [ProducesResponseType(typeof(UserManagerResponse), 200)]
+        [ProducesResponseType(typeof(UserManagerResponse), 400)]
         public async Task<IActionResult> LoginAsync([FromBody] LoginViewModel model)
         {
             if (ModelState.IsValid)
@@ -119,6 +145,11 @@ namespace Seguridad.API.Controllers
             return BadRequest("Algunas propiedades no son validad");
         }
 
+        /// <summary>Solicitar el restablecimiento de la clave</summary>
+        /// <remarks>
+        /// Inicia el restablecimiento para el correo indicado. El cambio se completa con `Auth/ResetPassword`.
+        /// Este API no envía el correo al usuario.
+        /// </remarks>
         [HttpPost("ForgetPassword")]
         public async Task<IActionResult> ForgetPassword(string email)
         {
@@ -133,7 +164,14 @@ namespace Seguridad.API.Controllers
             return BadRequest(result);
         }
 
+        /// <summary>Cambiar la clave conociendo la actual</summary>
+        /// <remarks>
+        /// Reemplaza la clave del usuario si `CurrentPassword` es correcta. La nueva debe tener al menos 5
+        /// caracteres. Si algo no coincide, responde 400 con el motivo en `Message`.
+        /// </remarks>
         [HttpPost("ChangedPassword")]
+        [ProducesResponseType(typeof(UserManagerResponse), 200)]
+        [ProducesResponseType(typeof(UserManagerResponse), 400)]
         public async Task<IActionResult> ChangedPassword(ChangedPasswordViewModel model)
         {
             if (ModelState.IsValid)
@@ -149,7 +187,14 @@ namespace Seguridad.API.Controllers
             return BadRequest("Algunos parametros no son validos");
         }
 
+        /// <summary>Definir una clave nueva con el código de restablecimiento</summary>
+        /// <remarks>
+        /// Completa el proceso que empieza en `Auth/ForgetPassword`. Necesita el correo, el `Token` del enlace
+        /// y la clave nueva dos veces. El código deja de servir después de usarlo.
+        /// </remarks>
         [HttpPost("ResetPassword")]
+        [ProducesResponseType(typeof(UserManagerResponse), 200)]
+        [ProducesResponseType(typeof(UserManagerResponse), 400)]
         public async Task<IActionResult> ResetPassword([FromBody] ResetPasswordViewModel model)
         {
             if (ModelState.IsValid)
@@ -165,7 +210,13 @@ namespace Seguridad.API.Controllers
             return BadRequest("Algunos parametros no son validos");
         }
 
+        /// <summary>Confirmar el correo de un usuario</summary>
+        /// <remarks>
+        /// Es el enlace que abre el usuario para confirmar su cuenta. No devuelve datos: redirige a la página
+        /// de confirmación del portal o, si el enlace no es válido, a la de error.
+        /// </remarks>
         [HttpGet("ConfirmEmail")]
+        [ProducesResponseType(302)]
         public async Task<IActionResult> ConfirmEmail(string userId, string token) {
             if (string.IsNullOrEmpty(userId) || string.IsNullOrEmpty(token))
                 return NotFound();
@@ -181,7 +232,14 @@ namespace Seguridad.API.Controllers
             }
         }
 
+        /// <summary>Crear un rol</summary>
+        /// <remarks>
+        /// Crea un rol vacío. Después hay que darle módulos con `Permissions/ManageModuleRole` y permisos con
+        /// `Permissions/InsertPermissionRole`. Responde 400 si ya existe uno con ese nombre.
+        /// </remarks>
         [HttpPost("CreateRole/{role}")]
+        [ProducesResponseType(typeof(bool), 200)]
+        [ProducesResponseType(typeof(bool), 400)]
         public async Task<IActionResult> CreateRole(string role)
         {
             if (ModelState.IsValid)
@@ -197,7 +255,13 @@ namespace Seguridad.API.Controllers
             return BadRequest("Algunos parametros no son validos");
         }
 
+        /// <summary>Cambiar el nombre de un rol</summary>
+        /// <remarks>
+        /// El rol conserva sus usuarios, módulos y permisos. Responde 400 si el rol no existe.
+        /// </remarks>
         [HttpPost("EditRole/{oldRole}/{newRole}")]
+        [ProducesResponseType(typeof(bool), 200)]
+        [ProducesResponseType(typeof(bool), 400)]
         public async Task<IActionResult> EditRole(string oldRole, string newRole)
         {
             if (ModelState.IsValid)

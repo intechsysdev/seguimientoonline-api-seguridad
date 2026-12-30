@@ -21,10 +21,9 @@ namespace Seguridad.API.Controllers
         public List<AsistenteMensajeDto>? Mensajes { get; set; }
     }
 
-    /// <summary>
-    /// Chat del asistente de Seguimiento Online. La llave de Claude y la del MCP se
-    /// leen en el servidor (variables por compañía) y nunca viajan al navegador.
-    /// </summary>
+    /// <summary>Chat del asistente dentro de Seguimiento Online.</summary>
+    // Chat del asistente de Seguimiento Online. La llave de Claude y la del MCP se
+    // leen en el servidor (variables por compañía) y nunca viajan al navegador.
     [Authorize]
     [Route("api/v1/[controller]")]
     [ApiController]
@@ -42,10 +41,14 @@ namespace Seguridad.API.Controllers
             _logger = logger;
         }
 
-        /// <summary>
-        /// Dice si el asistente está configurado para la compañía, para que la web
-        /// muestre u oculte el botón del chat. No devuelve ninguna llave.
-        /// </summary>
+        /// <summary>Saber si el asistente está disponible</summary>
+        /// <remarks>
+        /// Dice si el asistente está configurado para la compañía y si el usuario tiene acceso a ella. El
+        /// portal lo usa para mostrar u ocultar el chat. Si `Disponible` es `false`, el motivo viene en
+        /// `Motivo`.
+        /// </remarks>
+        // Dice si el asistente está configurado para la compañía, para que la web
+        // muestre u oculte el botón del chat. No devuelve ninguna llave.
         [HttpGet]
         [Route("Estado/{compania}")]
         public async Task<IActionResult> Estado(string compania)
@@ -61,12 +64,26 @@ namespace Seguridad.API.Controllers
             }
         }
 
-        /// <summary>
-        /// Responde el último mensaje de la conversación. La respuesta es un flujo
-        /// de eventos (text/event-stream): "texto", "herramienta", "aviso", "error" y
-        /// "fin". Los errores previos al flujo (permisos, configuración, límites)
-        /// salen como JSON { Mensaje } con su código HTTP.
-        /// </summary>
+        /// <summary>Preguntar al asistente</summary>
+        /// <remarks>
+        /// Responde la última pregunta de la conversación con los datos de la compañía. En `Mensajes` va la
+        /// conversación completa, del mensaje más antiguo al más nuevo.
+        ///
+        /// La respuesta llega por partes (`text/event-stream`), con estos eventos:
+        ///
+        /// - `texto`: un fragmento de la respuesta. Hay que ir uniéndolos.
+        /// - `herramienta`: qué dato está consultando.
+        /// - `aviso`: un mensaje para mostrar al usuario.
+        /// - `error`: no pudo terminar la respuesta.
+        /// - `fin`: terminó.
+        ///
+        /// Límites: 1.000 caracteres por pregunta, 40 mensajes por conversación y 20 preguntas cada 5 minutos
+        /// por usuario. Los errores anteriores a la respuesta llegan como JSON, con el texto en `Mensaje`.
+        /// </remarks>
+        // Responde el último mensaje de la conversación. La respuesta es un flujo
+        // de eventos (text/event-stream): "texto", "herramienta", "aviso", "error" y
+        // "fin". Los errores previos al flujo (permisos, configuración, límites)
+        // salen como JSON { Mensaje } con su código HTTP.
         [HttpPost]
         [Route("Chat")]
         public async Task Chat([FromBody] AsistentePeticion peticion, CancellationToken cancellationToken)

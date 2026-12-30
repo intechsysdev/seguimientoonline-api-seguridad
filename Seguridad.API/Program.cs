@@ -3,7 +3,6 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.IdentityModel.Tokens;
-using Microsoft.OpenApi;
 using Seguridad.Database;
 using Seguridad.Models.Settings;
 using Seguridad.Service.Commands;
@@ -11,7 +10,7 @@ using Seguridad.Service.Eva;
 using Seguridad.Service.Identity;
 using Seguridad.Service.Queries;
 using System.Text;
-using Seguridad.API.Filters;
+using Seguridad.API.Documentacion;
 
 var builder = WebApplication.CreateBuilder(args);
 ConfigurationManager configuration = builder.Configuration;
@@ -84,13 +83,8 @@ builder.Services.AddControllers().AddJsonOptions(options =>
 
 
 builder.Services.AddControllers();
-// Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
-builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen(c =>
-{
-    c.SwaggerDoc("v1", new OpenApiInfo { Title = "Seguridad.API", Version = "v1" });
-    c.SchemaFilter<JsonNodeSchemaFilter>();
-});
+// Documentacion: pagina en /docs y contrato en /swagger/v1/swagger.json. Ver Documentacion/README.md
+builder.Services.AddDocumentacion();
 
 // CORS: origenes permitidos en appsettings.json -> "Cors:AllowedOrigins"
 // (Seguimiento en Azure Static Web Apps, desarrollo local, etc.)
@@ -106,8 +100,7 @@ builder.Services.AddCors(options =>
 var app = builder.Build();
 
 
-app.UseSwagger();
-app.UseSwaggerUI(c => c.SwaggerEndpoint("/swagger/v1/swagger.json", "Seguridad.API v1"));
+app.UseDocumentacion();
 
 
 app.UseHttpsRedirection();
@@ -120,5 +113,6 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
+app.MapDocumentacion();
 
 app.Run();

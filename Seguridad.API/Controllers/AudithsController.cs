@@ -11,6 +11,7 @@ using System.Threading.Tasks;
 
 namespace Seguridad.API.Controllers
 {
+    /// <summary>Registro de lo que hacen los usuarios en el portal.</summary>
     [Authorize]
     [Route("api/v1/[controller]")]
     [ApiController]
@@ -23,6 +24,10 @@ namespace Seguridad.API.Controllers
             _audithCommand = audithCommand;
         }
 
+        /// <summary>Registrar una acción</summary>
+        /// <remarks>
+        /// Guarda quién (`UserName`) hizo qué (`Module`). La fecha la pone el servidor.
+        /// </remarks>
         [HttpPost]
         [Route("Insert")]
         public int Insert(AudithE item)
@@ -30,6 +35,15 @@ namespace Seguridad.API.Controllers
             return _audithCommand.Insert(item);
         }
 
+        /// <summary>Consultar la auditoría</summary>
+        /// <remarks>
+        /// Filtra por usuarios, por fechas o por ambos.
+        ///
+        /// - `Usuarios`: nombres de usuario. Envíe `[]` para traerlos todos.
+        /// - `FecIni` y `FecFin`: solo filtran si se envían las dos. Para incluir todo el último día, envíe la hora: `2026-12-29T23:59:59`.
+        ///
+        /// Sin filtros devuelve el registro completo, que puede ser muy grande.
+        /// </remarks>
         [HttpPost]
         [Route("List")]
         public List<AudithE> List([FromBody] FilterAudith item)

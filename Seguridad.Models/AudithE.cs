@@ -19,6 +19,7 @@ namespace Seguridad.Models
 
     public class FilterAudith
     {
+        /// <summary>Nombres de usuario. Vacío ([]) los trae todos.</summary>
         public string?[] Usuarios { get; set; }
         public DateTime? FecIni { get; set; }
         public DateTime? FecFin { get; set; }

@@ -9,6 +9,7 @@ using System.Text;
 
 namespace Seguridad.API.Controllers
 {
+    /// <summary>Puente de pagos: recibe el pago y lo entrega al API de la compañía.</summary>
     [Route("api/[controller]")]
     [ApiController]
     public class CashRecpController : ControllerBase
@@ -23,9 +24,22 @@ namespace Seguridad.API.Controllers
         }
 
 
+        /// <summary>Registrar un pago</summary>
+        /// <remarks>
+        /// Busca el servidor de la compañía (`csh_cmpy`) y le envía el pago, con una fila por cada factura de
+        /// `facturas`. Se puede reenviar con el mismo número de transacción: actualiza las filas en vez de
+        /// duplicarlas.
+        ///
+        /// Si el pago es en efectivo y no está rechazado, la compañía genera el recibo y **lo envía al
+        /// cliente** por WhatsApp y correo.
+        ///
+        /// `config` lo completa el API: no lo envíe.
+        /// </remarks>
         [AllowAnonymous]
         [HttpPost]
         [Route("GenerateCashRecp/isProd/{isProd}")]
+        [ProducesResponseType(typeof(ApiResponse<string>), 200)]
+        [ProducesResponseType(typeof(ApiResponse<string>), 500)]
         public async Task<IActionResult> GenerateCashRecp(mob_rcashrecp_payment payment, bool isProd)
         {
             try
@@ -55,9 +69,16 @@ namespace Seguridad.API.Controllers
             }
         }
 
+        /// <summary>Actualizar el estado de un pago</summary>
+        /// <remarks>
+        /// Cambia el estado de una transacción ya registrada, por ejemplo cuando la pasarela confirma o rechaza
+        /// el pago. `config` lo completa el API.
+        /// </remarks>
         [AllowAnonymous]
         [HttpPost]
         [Route("UpdateCashRecp/isProd/{isProd}")]
+        [ProducesResponseType(typeof(ApiResponse<string>), 200)]
+        [ProducesResponseType(typeof(ApiResponse<string>), 500)]
         public async Task<IActionResult> UpdateCashRecp(mob_rcashrecp_payment_updated payment, bool isProd)
         {
             try
@@ -87,9 +108,16 @@ namespace Seguridad.API.Controllers
             }
         }
 
+        /// <summary>Aplicar las transferencias bancarias confirmadas</summary>
+        /// <remarks>
+        /// Pide a la compañía que cruce sus pagos pendientes con las transferencias que ya confirmó el banco.
+        /// No recibe cuerpo.
+        /// </remarks>
         [AllowAnonymous]
         [HttpPost]
         [Route("UpdatePaymentsFromTransfers/isProd/{isProd}")]
+        [ProducesResponseType(typeof(ApiResponse<string>), 200)]
+        [ProducesResponseType(typeof(ApiResponse<string>), 500)]
         public async Task<IActionResult> UpdatePaymentsFromTransfers(string cmpy, bool isProd)
         {
             try
@@ -117,9 +145,15 @@ namespace Seguridad.API.Controllers
             }
         }
 
+        /// <summary>Saber si un pago ya está registrado</summary>
+        /// <remarks>
+        /// Busca la transacción y la factura en la compañía. `ResultData` es `true` si ya existe.
+        /// </remarks>
         [AllowAnonymous]
         [HttpGet]
         [Route("CheckPaymentExists/isProd/{isProd}")]
+        [ProducesResponseType(typeof(ApiResponse<bool>), 200)]
+        [ProducesResponseType(typeof(ApiResponse<bool>), 500)]
         public async Task<IActionResult> CheckPaymentExists(string cmpy, string transaccionNumero, int inv, bool isProd)
         {
             try

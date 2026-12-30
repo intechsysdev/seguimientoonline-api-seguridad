@@ -17,12 +17,11 @@ namespace Seguridad.API.Controllers
         public List<AsistenteMensajeDto>? Mensajes { get; set; }
     }
 
-    /// <summary>
-    /// Chat del asistente desde la app EVA. La app no tiene sesión en Seguridad:
-    /// se autentica con las credenciales Basic del API de la compañía (EVAAPI) y
-    /// el servidor limita las consultas a los datos del vendedor. Mismo flujo de
-    /// eventos que el chat del portal (api/v1/Asistente/Chat).
-    /// </summary>
+    /// <summary>Chat del asistente dentro de la app EVA.</summary>
+    // Chat del asistente desde la app EVA. La app no tiene sesión en Seguridad:
+    // se autentica con las credenciales Basic del API de la compañía (EVAAPI) y
+    // el servidor limita las consultas a los datos del vendedor. Mismo flujo de
+    // eventos que el chat del portal (api/v1/Asistente/Chat).
     [AllowAnonymous]
     [Route("api/v1/[controller]")]
     [ApiController]
@@ -43,11 +42,17 @@ namespace Seguridad.API.Controllers
             _logger = logger;
         }
 
-        /// <summary>
-        /// Responde el último mensaje. Flujo text/event-stream con los eventos
-        /// "texto", "herramienta", "aviso", "error" y "fin"; los errores previos
-        /// (credenciales, asistente inactivo, límites) salen como JSON { Mensaje }.
-        /// </summary>
+        /// <summary>Preguntar al asistente desde la app</summary>
+        /// <remarks>
+        /// Funciona como `Asistente/Chat`, con los mismos eventos y límites, pero solo responde con los datos
+        /// del vendedor indicado en `Vendedor`.
+        ///
+        /// No usa el token del portal: se autentica con el usuario y la clave del API de la compañía (Basic).
+        /// La compañía debe tener activo el asistente para la app; si no, responde 403.
+        /// </remarks>
+        // Responde el último mensaje. Flujo text/event-stream con los eventos
+        // "texto", "herramienta", "aviso", "error" y "fin"; los errores previos
+        // (credenciales, asistente inactivo, límites) salen como JSON { Mensaje }.
         [HttpPost]
         [Route("Chat")]
         public async Task Chat([FromBody] AsistenteAppPeticion peticion, CancellationToken cancellationToken)

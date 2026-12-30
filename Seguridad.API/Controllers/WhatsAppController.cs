@@ -8,11 +8,10 @@ using System.Text.Json.Nodes;
 
 namespace Seguridad.API.Controllers
 {
-    /// <summary>
-    /// Pasamanos del callback de WhatsApp (Gupshup): Gupshup apunta a este API,
-    /// aquí se resuelve el tenant por el country_code que viene en el payload y
-    /// el mensaje se reenvía sin modificar al API del tenant correspondiente.
-    /// </summary>
+    /// <summary>Recepción de eventos de WhatsApp y entrega a la compañía correspondiente.</summary>
+    // Pasamanos del callback de WhatsApp (Gupshup): Gupshup apunta a este API,
+    // aquí se resuelve el tenant por el country_code que viene en el payload y
+    // el mensaje se reenvía sin modificar al API del tenant correspondiente.
     [Route("api/v1/[controller]")]
     [ApiController]
     public class WhatsAppController : ControllerBase
@@ -28,9 +27,20 @@ namespace Seguridad.API.Controllers
             _logger = logger;
         }
 
+        /// <summary>Recibir un evento de Gupshup</summary>
+        /// <remarks>
+        /// Lo llama Gupshup, no la app ni el portal. Lee el indicativo del país (`country_code`) dentro de
+        /// `payload`, busca la compañía que lo tiene en `CountryCode` y le reenvía el evento sin modificarlo.
+        ///
+        /// Si el evento no trae indicativo o ninguna compañía lo tiene, responde 200 para que Gupshup no lo
+        /// repita, y explica el motivo en `Message`.
+        /// </remarks>
         [AllowAnonymous]
         [HttpPost]
         [Route("callback")]
+        [ProducesResponseType(typeof(ApiResponse<string>), 200)]
+        [ProducesResponseType(typeof(string), 400)]
+        [ProducesResponseType(typeof(ApiResponse<string>), 500)]
         public async Task<IActionResult> Callback([FromBody] GupshupCallback message)
         {
             try
