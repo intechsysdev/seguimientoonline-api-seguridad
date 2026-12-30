@@ -25,6 +25,7 @@ builder.Services.AddTransient<IUserCommand, UserCommand>();
 builder.Services.AddTransient<IProfileQueries, ProfileQueries>();
 builder.Services.AddTransient<IProfileCommand, ProfileCommand>();
 builder.Services.AddTransient<IUserService, UserService>();
+builder.Services.AddTransient<Seguridad.Service.Correo.ICorreoHelper, Seguridad.Service.Correo.CorreoHelper>();
 builder.Services.AddTransient<ITenantQueries, TenantQueries>();
 builder.Services.AddTransient<ITenantCommand, TenantCommand>();
 builder.Services.AddTransient<IApplicationConfigQueries, ApplicationConfigQueries>();

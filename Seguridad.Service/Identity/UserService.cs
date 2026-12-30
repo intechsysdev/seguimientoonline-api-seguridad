@@ -4,6 +4,7 @@ using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using Seguridad.Models.Identity;
 using Seguridad.Models.Settings;
+using Seguridad.Service.Correo;
 using System;
 using System.Collections.Generic;
 using System.IdentityModel.Tokens.Jwt;
@@ -31,11 +32,13 @@ namespace Seguridad.Service.Identity
         private UserManager<IdentityUser> _userManager;
         private RoleManager<IdentityRole> _roleManager;
         private Settings _settings;
-        public UserService(UserManager<IdentityUser> userManager, IOptions<Settings> settings, RoleManager<IdentityRole> roleManager)
+        private readonly ICorreoHelper _correoHelper;
+        public UserService(UserManager<IdentityUser> userManager, IOptions<Settings> settings, RoleManager<IdentityRole> roleManager, ICorreoHelper correoHelper)
         {
             _userManager = userManager;
             _roleManager = roleManager;
             _settings = settings.Value;
+            _correoHelper = correoHelper;
         }
 
         public async Task<UserManagerResponse> RegisterUserAsync(RegisterViewModel model, string rol)
@@ -152,14 +155,18 @@ namespace Seguridad.Service.Identity
             var encodedToken = Encoding.UTF8.GetBytes(token);
             var validToken = WebEncoders.Base64UrlEncode(encodedToken);
 
-            string url = $"{_settings.UrlResetPassword}ResetPassword?email={email}&token={validToken}";
+            string url = $"{_settings.UrlResetPassword}ResetPassword?email={Uri.EscapeDataString(user.Email!)}&token={validToken}";
 
+            // El enlace solo sale por correo. No devolverlo en la respuesta: este endpoint es
+            // anónimo y con el enlace se puede cambiar la clave de la cuenta.
+            bool enviado = await _correoHelper.EnviarRestablecerClave(user.Email!, url);
 
             return new UserManagerResponse
             {
-                Message = "Se ha enviado un email para restablecer tu contraseña.",
-                IsSuccess = true,
-                UrlEmail = url
+                Message = enviado
+                    ? "Se ha enviado un email para restablecer tu contraseña."
+                    : "No se pudo enviar el email. Intenta de nuevo más tarde.",
+                IsSuccess = enviado
             };
         }
 

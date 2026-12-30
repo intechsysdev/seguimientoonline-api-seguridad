@@ -147,10 +147,14 @@ namespace Seguridad.API.Controllers
 
         /// <summary>Solicitar el restablecimiento de la clave</summary>
         /// <remarks>
-        /// Inicia el restablecimiento para el correo indicado. El cambio se completa con `Auth/ResetPassword`.
-        /// Este API no envía el correo al usuario.
+        /// Envía al correo indicado un enlace para crear una clave nueva. El enlace no viene en la respuesta. El
+        /// cambio se completa con `Auth/ResetPassword`.
+        ///
+        /// Si el usuario no existe o el correo no se pudo enviar, responde 400 con el motivo en `Message`.
         /// </remarks>
         [HttpPost("ForgetPassword")]
+        [ProducesResponseType(typeof(UserManagerResponse), 200)]
+        [ProducesResponseType(typeof(UserManagerResponse), 400)]
         public async Task<IActionResult> ForgetPassword(string email)
         {
             if (string.IsNullOrEmpty(email))
